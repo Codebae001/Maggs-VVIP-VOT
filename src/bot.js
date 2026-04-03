@@ -8,6 +8,7 @@ const Subscription = require("./models/Subscription");
 const { initiateStk, transactionStatus } = require("./services/megapay");
 const { setPending, takePending, clearPending } = require("./pendingPurchase");
 const { fulfillPaidOrder } = require("./payment/fulfillOrder");
+const { upsertBotUser } = require("./services/broadcastReminder");
 
 const START_LABEL = "⭐ Start";
 const STATUS_LABEL = "📋 My subscription";
@@ -357,6 +358,15 @@ async function sendSubscriptionStatus(ctx) {
  * @param {import('telegraf').Telegraf} bot
  */
 function registerBotHandlers(bot) {
+  bot.use(async (ctx, next) => {
+    try {
+      if (ctx.from?.id) await upsertBotUser(ctx.from);
+    } catch (e) {
+      console.error("upsertBotUser:", e?.message || e);
+    }
+    return next();
+  });
+
   bot.start(async (ctx) => {
     await sendWelcome(ctx);
   });

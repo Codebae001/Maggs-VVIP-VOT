@@ -50,4 +50,8 @@ module.exports = {
   supportUsername,
   port: Number(process.env.PORT || 3000),
   megapayWebhookPath: process.env.MEGAPAY_WEBHOOK_PATH || "/webhook/megapay",
+  /** Days between audience reminder broadcasts (default 2) */
+  broadcastIntervalDays: Math.max(1, Number(process.env.BROADCAST_INTERVAL_DAYS || 2)),
+  /** Bot username for reminder CTA (no @) */
+  reminderBotUsername: process.env.REMINDER_BOT_USERNAME || "Premiumvvip01bot",
 };

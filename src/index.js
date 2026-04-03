@@ -6,6 +6,7 @@ const { createBot } = require("./bot");
 const { createServer } = require("./server");
 const { startSubscriptionExpiryJob } = require("./services/subscriptionExpiry");
 const { startPaymentWatcher } = require("./services/paymentWatcher");
+const { startBroadcastReminderJob } = require("./services/broadcastReminder");
 
 async function main() {
   /** @type {import('mongodb-memory-server').MongoMemoryServer | null} */
@@ -38,6 +39,8 @@ async function main() {
 
   await bot.launch();
   console.log("Telegram bot running (long polling)");
+
+  startBroadcastReminderJob(bot.telegram);
 
   const shutdown = async (signal) => {
     console.log(`${signal} received, shutting down…`);
