@@ -1,81 +1,70 @@
-const mongoose = require("mongoose");
 const { PLANS, supportUsername } = require("../config");
 const Order = require("../models/Order");
 const Subscription = require("../models/Subscription");
 
 /**
+ * No mongoose multi-document transactions — they require a replica set.
+ * Embedded MongoDB and typical standalone MongoDB reject sessions/transactions.
+ *
  * @param {import('telegraf').Telegram} telegram
  * @param {string|number} channelId
- * @param {import('mongoose').Document & { _id: mongoose.Types.ObjectId, telegramId: number, planKey: string, amount: number, reference: string, status: string }} order
+ * @param {import('mongoose').Document & { _id: import('mongoose').Types.ObjectId, telegramId: number, planKey: string, amount: number, reference: string, status: string }} order
  */
 async function fulfillPaidOrder(telegram, channelId, order) {
   const plan = PLANS[order.planKey];
   if (!plan) throw new Error(`Unknown plan: ${order.planKey}`);
 
   const now = new Date();
-  const session = await mongoose.startSession();
-  /** @type {import('mongoose').Document | null} */
-  let subDoc = null;
 
-  try {
-    await session.withTransaction(async () => {
-      const locked = await Order.findOne({ _id: order._id, status: "pending" }).session(session);
-      if (!locked) return;
+  const locked = await Order.findOneAndUpdate(
+    { _id: order._id, status: "pending" },
+    { $set: { status: "paid", paidAt: now } },
+    { new: true }
+  );
 
-      locked.status = "paid";
-      locked.paidAt = now;
-      await locked.save({ session });
-
-      let sub = await Subscription.findOne({ telegramId: locked.telegramId, active: true }).session(
-        session
-      );
-
-      const base =
-        sub && sub.endAt > now ? sub.endAt.getTime() : now.getTime();
-      const endAt = new Date(base + plan.days * 86400000);
-
-      if (!sub) {
-        sub = new Subscription({
-          telegramId: locked.telegramId,
-          planKey: locked.planKey,
-          startAt: now,
-          endAt,
-          active: true,
-          orderId: locked._id,
-          expiredHandledAt: null,
-        });
-      } else {
-        sub.planKey = locked.planKey;
-        sub.endAt = endAt;
-        sub.orderId = locked._id;
-        sub.expiredHandledAt = null;
-      }
-
-      await sub.save({ session });
-      subDoc = sub;
-      order.status = "paid";
-      order.paidAt = now;
-    });
-  } finally {
-    await session.endSession();
-  }
-
-  if (!subDoc) {
+  if (!locked) {
     return { alreadyPaid: true };
   }
+
+  let sub = await Subscription.findOne({ telegramId: locked.telegramId, active: true });
+
+  const base = sub && sub.endAt > now ? sub.endAt.getTime() : now.getTime();
+  const endAt = new Date(base + plan.days * 86400000);
+
+  if (!sub) {
+    sub = new Subscription({
+      telegramId: locked.telegramId,
+      planKey: locked.planKey,
+      startAt: now,
+      endAt,
+      active: true,
+      orderId: locked._id,
+      expiredHandledAt: null,
+    });
+  } else {
+    sub.planKey = locked.planKey;
+    sub.endAt = endAt;
+    sub.orderId = locked._id;
+    sub.expiredHandledAt = null;
+  }
+
+  await sub.save();
+
+  order.status = "paid";
+  order.paidAt = now;
 
   let linkRes;
   try {
     linkRes = await telegram.createChatInviteLink(channelId, {
-      name: `pv_${order.reference}`.slice(0, 32),
-      expire_date: Math.floor(subDoc.endAt.getTime() / 1000),
+      name: `pv_${locked.reference}`.slice(0, 32),
+      expire_date: Math.floor(sub.endAt.getTime() / 1000),
       member_limit: 1,
     });
   } catch (e) {
     const msg = e?.response?.description || e?.message || String(e);
     console.error("createChatInviteLink failed:", msg);
     await telegram.sendMessage(
-      order.telegramId,
+      locked.telegramId,
       [
         "Payment received, but we could not generate your invite link automatically.",
         "",
@@ -87,12 +76,12 @@ async function fulfillPaidOrder(telegram, channelId, order) {
     throw e;
   }
 
-  subDoc.lastInviteLink = linkRes.invite_link;
-  await subDoc.save();
+  sub.lastInviteLink = linkRes.invite_link;
+  await sub.save();
 
-  const until = subDoc.endAt.toISOString().slice(0, 10);
+  const until = sub.endAt.toISOString().slice(0, 10);
   await telegram.sendMessage(
-    order.telegramId,
+    locked.telegramId,
     [
       "Payment received — your Premium section access is active.",
       "",
