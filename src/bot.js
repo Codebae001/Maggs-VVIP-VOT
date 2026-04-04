@@ -9,6 +9,16 @@ const { initiateStk, transactionStatus } = require("./services/megapay");
 const { setPending, takePending, clearPending } = require("./pendingPurchase");
 const { fulfillPaidOrder } = require("./payment/fulfillOrder");
 const { upsertBotUser } = require("./services/broadcastReminder");
+const {
+  isConfigured,
+  getPending,
+  startLogin,
+  clearLogin,
+  safeEqual,
+  buildStatsHtml,
+  MAX_ATTEMPTS,
+  TTL_MS,
+} = require("./services/adminStats");
 
 const START_LABEL = "⭐ Start";
 const STATUS_LABEL = "📋 My subscription";
@@ -357,6 +367,29 @@ async function sendSubscriptionStatus(ctx) {
 /**
  * @param {import('telegraf').Telegraf} bot
  */
+async function beginAdminStats(ctx) {
+  if (ctx.chat?.type !== "private") {
+    await ctx.reply("Admin stats are only available in private chat with the bot.");
+    return;
+  }
+  if (!isConfigured()) {
+    await ctx.reply("Admin stats are not enabled on this server.");
+    return;
+  }
+  startLogin(ctx.from.id);
+  await ctx.reply(
+    [
+      "🔐 <b>Admin stats</b>",
+      "",
+      "Send the <b>admin username</b> (one message).",
+      "Next you’ll be asked for the password.",
+      "",
+      "Send /cancel to abort.",
+    ].join("\n"),
+    { parse_mode: "HTML" }
+  );
+}
+
 function registerBotHandlers(bot) {
   bot.use(async (ctx, next) => {
     try {
@@ -367,7 +400,72 @@ function registerBotHandlers(bot) {
     return next();
   });
 
+  bot.use(async (ctx, next) => {
+    if (ctx.chat?.type !== "private" || !ctx.message?.text || !ctx.from?.id) return next();
+    const uid = ctx.from.id;
+    const st = getPending(uid);
+    if (!st) return next();
+    const raw = ctx.message.text.trim();
+    const lower = raw.toLowerCase();
+    if (lower === "/stats" || lower === "stats") {
+      startLogin(uid);
+      await ctx.reply(
+        "Session restarted. Send the <b>admin username</b> (one message).",
+        { parse_mode: "HTML" }
+      );
+      return;
+    }
+    if (raw === "/cancel") {
+      clearLogin(uid);
+      await ctx.reply("Admin stats cancelled.");
+      return;
+    }
+    if (raw.startsWith("/")) {
+      await ctx.reply("Finish admin stats (username + password) or send /cancel first.");
+      return;
+    }
+    const envUser = process.env.ADMIN_STATS_USER;
+    const envPass = process.env.ADMIN_STATS_PASS;
+    if (st.step === "user") {
+      st.username = raw;
+      st.step = "pass";
+      st.expires = Date.now() + TTL_MS;
+      await ctx.reply("Send the <b>password</b> now (one message).", { parse_mode: "HTML" });
+      return;
+    }
+    if (st.step === "pass") {
+      const ok =
+        envUser &&
+        envPass &&
+        safeEqual(String(st.username).trim(), String(envUser).trim()) &&
+        safeEqual(String(raw).trim(), String(envPass).trim());
+      if (!ok) {
+        st.attempts += 1;
+        if (st.attempts >= MAX_ATTEMPTS) {
+          clearLogin(uid);
+          await ctx.reply("Too many failed attempts. Try again later.");
+          return;
+        }
+        await ctx.reply("Invalid credentials. Send the password again.");
+        return;
+      }
+      clearLogin(uid);
+      try {
+        const parts = await buildStatsHtml();
+        for (let i = 0; i < parts.length; i++) {
+          await ctx.reply(parts[i], { parse_mode: "HTML" });
+        }
+      } catch (e) {
+        console.error("buildStatsHtml:", e?.message || e);
+        await ctx.reply("Could not load stats right now. Try again later.");
+      }
+      return;
+    }
+    return next();
+  });
+
   bot.start(async (ctx) => {
+    if (ctx.from?.id) clearLogin(ctx.from.id);
     await sendWelcome(ctx);
   });
 
@@ -377,6 +475,14 @@ function registerBotHandlers(bot) {
 
   bot.command("support", async (ctx) => {
     await sendSupport(ctx);
+  });
+
+  bot.command("stats", async (ctx) => {
+    await beginAdminStats(ctx);
+  });
+
+  bot.hears(/^stats$/i, async (ctx) => {
+    await beginAdminStats(ctx);
   });
 
   bot.command("lastpayment", async (ctx) => {
@@ -417,6 +523,7 @@ function registerBotHandlers(bot) {
 
   bot.command("cancel", async (ctx) => {
     clearPending(ctx.from.id);
+    clearLogin(ctx.from.id);
     await ctx.reply(
       [`Cancelled. Tap ${START_LABEL} when you want to subscribe again.`].join("\n"),
       mainReplyKeyboard()
