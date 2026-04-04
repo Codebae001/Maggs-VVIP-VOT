@@ -75,12 +75,14 @@ function isSupportTap(text) {
 function normalizeMsisdn(raw) {
   let d = String(raw).replace(/\D/g, "");
   if (d.startsWith("0")) d = `254${d.slice(1)}`;
-  if (d.length === 9 && d.startsWith("7")) d = `254${d}`;
+  // Local mobile without leading 0: 712345678 or 112345678 (Safaricom 07… / 01…)
+  if (d.length === 9 && (d.startsWith("7") || d.startsWith("1"))) d = `254${d}`;
   return d;
 }
 
+/** Safaricom Kenya: classic 07… (2547XXXXXXXX) and newer 011x… (2541XXXXXXXX) — both work on M-Pesa */
 function isValidKenyaMsisdn(d) {
-  return /^2547\d{8}$/.test(d);
+  return /^254[71]\d{8}$/.test(d);
 }
 
 function planKeyboard() {
@@ -540,7 +542,7 @@ function registerBotHandlers(bot) {
         [
           `${PLANS[key].label} — KES ${PLANS[key].amount}`,
           "",
-          "Reply with your M-Pesa number (Safaricom), e.g. 0712345678 or 254712345678.",
+          "Reply with your M-Pesa number (Safaricom), e.g. 0712345678, 0112345678, or 2547… / 2541…",
           "You’ll get an STK push to complete payment.",
           "",
           "Send /cancel to abort.",
@@ -582,7 +584,7 @@ function registerBotHandlers(bot) {
     if (!isValidKenyaMsisdn(msisdn)) {
       setPending(ctx.from.id, planKey);
       await ctx.reply(
-        "That does not look like a valid Safaricom number. Try again (07… or 2547…).",
+        "That does not look like a valid Safaricom number. Try again (07…, 01…, or 2547… / 2541…).",
         mainReplyKeyboard()
       );
       return;

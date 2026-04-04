@@ -8,7 +8,7 @@ const STATUS_URL = "https://megapay.co.ke/backend/v1/transactionstatus";
  * @param {string} opts.apiKey
  * @param {string} opts.email
  * @param {number} opts.amount
- * @param {string} opts.msisdn - 2547XXXXXXXX
+ * @param {string} opts.msisdn - 2547XXXXXXXX or 2541XXXXXXXX (Safaricom 07 / 01 series)
  * @param {string} opts.reference - unique merchant reference
  */
 async function initiateStk({ apiKey, email, amount, msisdn, reference }) {
