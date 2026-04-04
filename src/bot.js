@@ -11,6 +11,8 @@ const { fulfillPaidOrder } = require("./payment/fulfillOrder");
 const { upsertBotUser } = require("./services/broadcastReminder");
 const {
   isConfigured,
+  getStatsUser,
+  getStatsPass,
   getPending,
   startLogin,
   clearLogin,
@@ -424,8 +426,8 @@ function registerBotHandlers(bot) {
       await ctx.reply("Finish admin stats (username + password) or send /cancel first.");
       return;
     }
-    const envUser = process.env.ADMIN_STATS_USER;
-    const envPass = process.env.ADMIN_STATS_PASS;
+    const envUser = getStatsUser();
+    const envPass = getStatsPass();
     if (st.step === "user") {
       st.username = raw;
       st.step = "pass";

@@ -6,6 +6,28 @@ const { PLANS } = require("../config");
 const TTL_MS = 5 * 60 * 1000;
 const MAX_ATTEMPTS = 3;
 
+/** Default admin stats login (override with ADMIN_STATS_USER / ADMIN_STATS_PASS). Set ADMIN_STATS_DISABLE=1 to turn off. */
+const DEFAULT_STATS_USER = "vvipadmin";
+const DEFAULT_STATS_PASS = "vvipadmin";
+
+function isStatsDisabled() {
+  return String(process.env.ADMIN_STATS_DISABLE || "").trim() === "1";
+}
+
+function getStatsUser() {
+  if (isStatsDisabled()) return "";
+  const v = process.env.ADMIN_STATS_USER;
+  if (v != null && String(v).trim() !== "") return String(v).trim();
+  return DEFAULT_STATS_USER;
+}
+
+function getStatsPass() {
+  if (isStatsDisabled()) return "";
+  const v = process.env.ADMIN_STATS_PASS;
+  if (v != null && String(v).trim() !== "") return String(v).trim();
+  return DEFAULT_STATS_PASS;
+}
+
 /** @type {Map<number, { step: 'user' | 'pass'; username?: string; expires: number; attempts: number }>} */
 const pending = new Map();
 
@@ -30,9 +52,10 @@ function packPreLines(lines, maxInner = 3500) {
 }
 
 function isConfigured() {
-  const u = process.env.ADMIN_STATS_USER;
-  const p = process.env.ADMIN_STATS_PASS;
-  return Boolean(u && p && String(u).trim() && String(p).trim());
+  if (isStatsDisabled()) return false;
+  const u = getStatsUser();
+  const p = getStatsPass();
+  return Boolean(u && p);
 }
 
 function getPending(uid) {
@@ -132,6 +155,8 @@ async function buildStatsHtml() {
 
 module.exports = {
   isConfigured,
+  getStatsUser,
+  getStatsPass,
   getPending,
   startLogin,
   clearLogin,
