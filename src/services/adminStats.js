@@ -103,7 +103,7 @@ async function buildStatsHtml() {
   });
 
   let totalKes = 0;
-  const byPlan = { weekly: 0, monthly: 0, yearly: 0 };
+  const byPlan = { oneday: 0, weekly: 0, monthly: 0, yearly: 0 };
   for (const o of paid) {
     totalKes += Number(o.amount) || 0;
     if (byPlan[o.planKey] !== undefined) byPlan[o.planKey] += 1;
@@ -123,7 +123,7 @@ async function buildStatsHtml() {
   head.push(`• Failed/cancelled: <b>${failedish}</b>`);
   head.push("");
   head.push(
-    `<b>By plan</b> — Weekly: ${byPlan.weekly} · Monthly: ${byPlan.monthly} · Yearly: ${byPlan.yearly}`
+    `<b>By plan</b> — 1 Day: ${byPlan.oneday} · Weekly: ${byPlan.weekly} · Monthly: ${byPlan.monthly} · Yearly: ${byPlan.yearly}`
   );
   head.push("");
   head.push("<b>Recent paid (up to 40)</b>");

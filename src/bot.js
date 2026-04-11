@@ -87,6 +87,7 @@ function isValidKenyaMsisdn(d) {
 
 function planKeyboard() {
   return Markup.inlineKeyboard([
+    [Markup.button.callback(`⚡ 1 Day — KES ${PLANS.oneday.amount}`, "plan:oneday")],
     [
       Markup.button.callback(`🗓 Weekly — KES ${PLANS.weekly.amount}`, "plan:weekly"),
       Markup.button.callback(`📅 Monthly — KES ${PLANS.monthly.amount}`, "plan:monthly"),

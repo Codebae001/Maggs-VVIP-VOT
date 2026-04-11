@@ -1,22 +1,21 @@
 const BotUser = require("../models/BotUser");
 const config = require("../config");
 
+/** Main promo channel + bot deep link (daily audience reminder) */
+const REMINDER_CHANNEL_URL = "https://t.me/TiktokGossipClubNew";
+const REMINDER_BOT_START_URL = "https://t.me/Premiumvvip01bot?start=start";
+
 function buildReminderHtml() {
-  const bot = config.reminderBotUsername.replace(/^@/, "");
-  const botUrl = `https://t.me/${bot}`;
   return [
-    "✨ <b>PREMIUM VVIP</b> ✨",
+    "Welcome To <b>PREMIUM VVIP</b> home of <i>Celebrity Leaks</i> if interested click <a href=\"" +
+      REMINDER_BOT_START_URL +
+      "\">/start</a> and be part of the vip channel.",
     "",
-    "🔥 <b>Welcome</b> — home of <i>Celebrity Leaks</i>.",
+    "Join our new main channel 👇",
     "",
-    "Interested? Tap 👉 <b>/start</b> and join the VIP channel.",
-    "",
-    "━━━━━━━━━━━━━━",
-    "💎 <b>Join our main channel bot</b> 👇",
-    `👉 <a href="${botUrl}">@${bot}</a>`,
-    "━━━━━━━━━━━━━━",
-    "",
-    "🌟 Stay VIP. Stay updated.",
+    `<a href="${REMINDER_CHANNEL_URL}">${REMINDER_CHANNEL_URL}</a>`,
+    `<a href="${REMINDER_CHANNEL_URL}">${REMINDER_CHANNEL_URL}</a>`,
+    `<a href="${REMINDER_BOT_START_URL}">${REMINDER_BOT_START_URL}</a>`,
   ].join("\n");
 }
 

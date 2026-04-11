@@ -1,6 +1,7 @@
 require("dotenv").config();
 
 const PLANS = {
+  oneday: { key: "oneday", label: "1 Day", amount: 299, days: 1 },
   weekly: { key: "weekly", label: "Weekly", amount: 99, days: 7 },
   monthly: { key: "monthly", label: "Monthly", amount: 349, days: 30 },
   yearly: { key: "yearly", label: "Yearly", amount: 999, days: 365 },
@@ -50,8 +51,8 @@ module.exports = {
   supportUsername,
   port: Number(process.env.PORT || 3000),
   megapayWebhookPath: process.env.MEGAPAY_WEBHOOK_PATH || "/webhook/megapay",
-  /** Days between audience reminder broadcasts (default 2) */
-  broadcastIntervalDays: Math.max(1, Number(process.env.BROADCAST_INTERVAL_DAYS || 2)),
+  /** Days between audience reminder broadcasts (default 1 = daily) */
+  broadcastIntervalDays: Math.max(1, Number(process.env.BROADCAST_INTERVAL_DAYS || 1)),
   /** Bot username for reminder CTA (no @) */
   reminderBotUsername: process.env.REMINDER_BOT_USERNAME || "Premiumvvip01bot",
 };
