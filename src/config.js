@@ -26,7 +26,7 @@ function assertNotPlaceholder(name, value) {
 }
 
 const useEmbeddedMongo = process.env.EMBEDDED_MONGO === "1";
-const supportUsername = process.env.SUPPORT_USERNAME || "PREMIUMVVIPADMIN";
+const supportUsername = process.env.SUPPORT_USERNAME || "futuretrader0097";
 const isProd = process.env.NODE_ENV === "production";
 
 const channelId = requireEnv("CHANNEL_ID");

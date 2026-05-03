@@ -1,6 +1,5 @@
 const { Telegraf, Markup } = require("telegraf");
 const crypto = require("crypto");
-const path = require("path");
 const config = require("./config");
 const { PLANS } = require("./config");
 const Order = require("./models/Order");
@@ -22,11 +21,11 @@ const {
   TTL_MS,
 } = require("./services/adminStats");
 
-const START_LABEL = "⭐ Start";
-const STATUS_LABEL = "📋 My subscription";
+const START_LABEL = "🚀 Start";
+const STATUS_LABEL = "📋 My Status";
 const WAITING_LABEL = "⏳ Waiting for confirmation…";
 const SUPPORT_LABEL = "💬 Support";
-const SUPPORT_USERNAME = config.supportUsername || "PREMIUMVVIPADMIN";
+const SUPPORT_USERNAME = config.supportUsername || "futuretrader0097";
 const SUPPORT_MENTION = `@${SUPPORT_USERNAME}`;
 const PAID_LABEL = "✅ I've Paid";
 
@@ -87,12 +86,12 @@ function isValidKenyaMsisdn(d) {
 
 function planKeyboard() {
   return Markup.inlineKeyboard([
-    [Markup.button.callback(`⚡ 1 Day — KES ${PLANS.oneday.amount}`, "plan:oneday")],
+    [Markup.button.callback(`1 Day - KES ${PLANS.oneday.amount}`, "plan:oneday")],
     [
-      Markup.button.callback(`🗓 Weekly — KES ${PLANS.weekly.amount}`, "plan:weekly"),
-      Markup.button.callback(`📅 Monthly — KES ${PLANS.monthly.amount}`, "plan:monthly"),
+      Markup.button.callback(`Weekly - KES ${PLANS.weekly.amount}`, "plan:weekly"),
+      Markup.button.callback(`Monthly - KES ${PLANS.monthly.amount}`, "plan:monthly"),
     ],
-    [Markup.button.callback(`🗓️ Yearly — KES ${PLANS.yearly.amount}`, "plan:yearly")],
+    [Markup.button.callback(`Yearly - KES ${PLANS.yearly.amount}`, "plan:yearly")],
     [Markup.button.callback("✅ I've Paid", "pay:check")],
     [Markup.button.callback("💬 Support", "nav:support")],
   ]);
@@ -300,23 +299,22 @@ async function fastPollStatusForOrder(ctx, transactionRequestId) {
 
 async function sendWelcome(ctx) {
   const name = ctx.from?.first_name || "there";
-  const bannerPath = path.join(__dirname, "..", "assets", "banner.png");
-  await ctx.replyWithPhoto(
-    { source: bannerPath },
-    {
-      caption: [
-        `Welcome, ${name}.`,
-        "",
-        "Premium Channel Subscription Assistant Bot (18+).",
-        "",
-        "Choose a package, pay via M-Pesa, and you’ll receive a private one-time invite link.",
-        "",
-        `Need help? Tap ${SUPPORT_LABEL} or message ${SUPPORT_MENTION}.`,
-      ].join("\n"),
-      ...mainReplyKeyboard(),
-    }
+  await ctx.reply(
+    [
+      `Welcome ${name}!`,
+      "",
+      "Subscribe in 3 quick steps:",
+      "1) Choose a package",
+      "2) Enter your M-Pesa number",
+      "3) Approve STK prompt",
+      "",
+      "After payment confirmation, you receive your private invite link automatically.",
+      "",
+      `Need help? Tap ${SUPPORT_LABEL} or message ${SUPPORT_MENTION}.`,
+    ].join("\n"),
+    mainReplyKeyboard()
   );
-  await ctx.reply("Select a package:", planKeyboard());
+  await ctx.reply("Choose your package:", planKeyboard());
 }
 
 async function sendSupport(ctx) {
@@ -397,10 +395,11 @@ async function beginAdminStats(ctx) {
 
 function registerBotHandlers(bot) {
   bot.use(async (ctx, next) => {
-    try {
-      if (ctx.from?.id) await upsertBotUser(ctx.from);
-    } catch (e) {
-      console.error("upsertBotUser:", e?.message || e);
+    if (ctx.from?.id) {
+      // Run in background so user-facing responses are never delayed by this write.
+      upsertBotUser(ctx.from).catch((e) => {
+        console.error("upsertBotUser:", e?.message || e);
+      });
     }
     return next();
   });
@@ -541,7 +540,7 @@ function registerBotHandlers(bot) {
       await ctx.answerCbQuery();
       await ctx.reply(
         [
-          `${PLANS[key].label} — KES ${PLANS[key].amount}`,
+          `${PLANS[key].label} - KES ${PLANS[key].amount}`,
           "",
           "Reply with your M-Pesa number (Safaricom), e.g. 0712345678, 0112345678, or 2547… / 2541…",
           "You’ll get an STK push to complete payment.",

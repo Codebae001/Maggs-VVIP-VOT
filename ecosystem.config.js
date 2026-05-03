@@ -2,6 +2,8 @@ module.exports = {
   apps: [
     {
       name: "premium-vvip-bot",
+      /** Ensures dotenv loads `.env` from this project folder, not wherever PM2 was started */
+      cwd: __dirname,
       script: "src/index.js",
       instances: 1,
       exec_mode: "fork",
